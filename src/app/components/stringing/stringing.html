@@ -61,7 +61,7 @@
                     <span class="workflow-input-prefix">
                         <span aria-hidden="true">$</span>
                         <input id="service-price" type="number" [(ngModel)]="form.servicePrice" name="servicePrice"
-                            class="workflow-control" placeholder="25">
+                            (blur)="normalizeServicePrice()" step="1" class="workflow-control" placeholder="25">
                     </span>
                 </label>
                 <label class="workflow-field" for="discount">

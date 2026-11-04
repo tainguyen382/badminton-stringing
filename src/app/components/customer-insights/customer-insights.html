@@ -70,7 +70,11 @@
                             <span class="w-5 text-xs font-semibold text-blue-700">{{ index + 1 }}</span>
                             <div class="min-w-0">
                                 <p class="truncate text-sm font-medium text-gray-900">{{ customer.name }}</p>
-                                <p class="text-xs text-gray-500">{{ formatCurrency(customer.revenue) }}</p>
+                                <p class="mt-1 flex items-center text-xs" [attr.aria-label]="'Paid ' + formatCurrency(customer.revenue) + ', full price before discount ' + formatCurrency(customer.actualRevenue)">
+                                    <span class="font-semibold text-emerald-700" title="Amount paid">{{ formatCurrency(customer.revenue) }}</span>
+                                    <span aria-hidden="true" class="mx-2 h-4 border-l-2 border-gray-400"></span>
+                                    <span class="text-gray-500" title="Full price before discount">{{ formatCurrency(customer.actualRevenue) }}</span>
+                                </p>
                             </div>
                         </div>
                         <span class="text-right text-sm font-semibold text-gray-900">{{ customer.visits }}</span>
@@ -93,7 +97,11 @@
                         class="grid grid-cols-[minmax(0,1fr)_3rem_5.5rem] items-center gap-2 border-b border-gray-100 px-3 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_5rem_7rem] sm:gap-3 sm:px-4">
                         <div class="min-w-0">
                             <p class="truncate text-sm font-medium text-gray-900">{{ customer.name }}</p>
-                            <p class="text-xs text-gray-500">{{ formatCurrency(customer.revenue) }}</p>
+                            <p class="mt-1 flex items-center text-xs" [attr.aria-label]="'Paid ' + formatCurrency(customer.revenue) + ', full price before discount ' + formatCurrency(customer.actualRevenue)">
+                                <span class="font-semibold text-emerald-700" title="Amount paid">{{ formatCurrency(customer.revenue) }}</span>
+                                <span aria-hidden="true" class="mx-2 h-4 border-l-2 border-gray-400"></span>
+                                <span class="text-gray-500" title="Full price before discount">{{ formatCurrency(customer.actualRevenue) }}</span>
+                            </p>
                             <p class="text-xs text-amber-700">{{ customer.daysSinceVisit }} days away</p>
                         </div>
                         <span class="text-right text-sm text-gray-700">{{ customer.visits }}</span>

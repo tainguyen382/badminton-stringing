@@ -20,18 +20,17 @@ export class Dashboard implements OnInit {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'USD',
-      minimumFractionDigits: 2,
+      minimumFractionDigits: 0,
       maximumFractionDigits: 2,
     }).format(numericValue);
   }
 
   ngOnInit() {
     this.sheetService.dashboardDataSubject.subscribe((data) => {
+      console.log('dashboardData:', data);
       this.dashboardData$.next(data);
     });
 
     this.sheetService.consolidateData();
   }
 }
-
-

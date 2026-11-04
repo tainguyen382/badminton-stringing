@@ -10,6 +10,7 @@ interface CustomerSummary {
   name: string;
   visits: number;
   revenue: number;
+  actualRevenue: number;
   lastVisit: Date | null;
   daysSinceVisit: number | null;
 }
@@ -68,7 +69,7 @@ export class CustomerInsights {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'USD',
-      minimumFractionDigits: 2,
+      minimumFractionDigits: 0,
       maximumFractionDigits: 2,
     }).format(value);
   }
@@ -95,6 +96,7 @@ export class CustomerInsights {
         visits: 0,
         allVisits: 0,
         revenue: 0,
+        actualRevenue: 0,
         lastVisit: null,
         daysSinceVisit: null,
       };
@@ -103,6 +105,7 @@ export class CustomerInsights {
       if (range === 'all' || visitDate?.getFullYear() === year) {
         customer.visits++;
         customer.revenue += this.parseAmount(row?.[6]);
+        customer.actualRevenue += this.parseAmount(row?.[5]);
       }
       if (visitDate && (!customer.lastVisit || visitDate > customer.lastVisit)) {
         customer.lastVisit = visitDate;

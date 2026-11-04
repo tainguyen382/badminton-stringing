@@ -32,6 +32,21 @@ export class Expense {
     return Math.ceil(data.length / this.itemsPerPage);
   }
 
+  formatCurrency(value: unknown): string {
+    const raw = (value ?? '').toString().trim();
+    if (!raw) return '';
+
+    const amount = Number(raw.replace(/[$,\s]/g, ''));
+    if (!Number.isFinite(amount)) return raw;
+
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  }
+
   nextPage() {
     if (this.currentPage < this.totalPages) {
       this.currentPage++;

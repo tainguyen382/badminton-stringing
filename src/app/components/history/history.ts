@@ -107,6 +107,21 @@ export class History implements AfterViewInit {
     });
   }
 
+  formatCurrency(value: unknown): string {
+    const raw = (value ?? '').toString().trim();
+    if (!raw) return '';
+
+    const amount = Number(raw.replace(/[$,\s]/g, ''));
+    if (!Number.isFinite(amount)) return raw;
+
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  }
+
   editJob(row: any[]) {
     const parsedRowId = row && row.length > 0 ? Number(row[0]) : NaN;
     const sheetRowId = Number.isFinite(parsedRowId) ? parsedRowId : undefined;

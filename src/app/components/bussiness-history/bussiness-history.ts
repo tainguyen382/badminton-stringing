@@ -97,6 +97,11 @@ export class BussinessHistory implements OnInit {
   }
 
   formatCurrency(value: number): string {
-    return `$${value.toFixed(2)}`;
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    }).format(value);
   }
 }
