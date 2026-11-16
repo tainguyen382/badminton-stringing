@@ -1,14 +1,7 @@
 <main class="w-full pb-8 mx-auto">
     <div class="space-y-6">
-        <div class="workflow-panel mb-6">
-            <div class="flex items-center gap-3 mb-6">
-                <div class="workflow-icon"><span aria-hidden="true" class="material-icons">manage_search</span></div>
-                <div class="flex-1">
-                    <p class="workflow-kicker">Records</p>
-                    <h1 class="text-xl font-semibold text-gray-900">Stringing history</h1>
-                    <p class="text-sm text-gray-500">Search jobs and manage payment status.</p>
-                </div>
-            </div>
+        <div class="workflow-panel sticky top-0 z-30">
+            <h1 class="text-xl font-semibold text-gray-900 mb-3">Stringing history</h1>
             <div class="flex items-center gap-2">
                 <div class="relative min-w-0 flex-1"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
                     fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
@@ -18,6 +11,11 @@
                 </svg><input #searchInput autocomplete="off" type="search" aria-label="Search stringing history" (input)="onSearch($event)"
                     class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     placeholder="Search history..."></div>
+                <select [ngModel]="selectedMonth" (ngModelChange)="onMonthChange($event)" aria-label="Filter transactions by month"
+                    class="h-11 w-28 shrink-0 rounded-lg border border-gray-300 px-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    <option [ngValue]="null">All</option>
+                    <option *ngFor="let month of months" [ngValue]="month.value">{{ month.label }}</option>
+                </select>
                 <button type="button" (click)="toggleUnpaidFilter()" [attr.aria-pressed]="unpaidOnly"
                     aria-label="Filter unpaid transactions" [class.active]="unpaidOnly"
                     class="unpaid-quick-filter inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-3 text-sm font-semibold">
@@ -25,29 +23,46 @@
                     <span>Unpaid</span>
                 </button>
             </div>
-        </div>
-        <div class="bg-white rounded-lg shadow-sm border border-gray-200">
-            <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between gap-3 flex-wrap">
-                <div class="flex items-center gap-3">
-                    <h2 class="text-lg font-semibold text-gray-900">All transactions</h2>
-                    <span *ngIf="selectedRows.size > 0" class="selection-count" aria-live="polite">{{ selectedRows.size }} selected</span>
-                </div>
-                <div class="flex w-full flex-nowrap items-center gap-2 sm:w-auto sm:gap-3">
+            <div class="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div class="flex min-w-0 items-center gap-2">
                     <select [(ngModel)]="bulkPayment" aria-label="Payment method for selected rows"
-                        class="h-10 min-w-0 flex-1 rounded-lg border border-gray-300 px-3 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent sm:flex-none">
+                        class="h-10 min-w-0 flex-1 rounded-lg border border-gray-300 px-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent sm:flex-none sm:w-48">
                         <option *ngFor="let option of (paymentOptions$ | async)" [value]="option">{{ option }}</option>
                     </select>
                     <button type="button" (click)="applyBulkPayment()" [disabled]="selectedRows.size === 0 || isBulkUpdating"
-                        class="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-blue-600 px-2 text-xs text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed sm:min-w-48 sm:px-4 sm:text-sm">
+                        class="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-3 text-xs font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm">
                         <span *ngIf="isBulkUpdating" class="h-4 w-4 rounded-full border-2 border-white border-t-transparent animate-spin"></span>
                         <span>{{ isBulkUpdating ? 'Updating...' : 'Apply Selected' }}</span>
                     </button>
                     <button type="button" (click)="clearSelection()" *ngIf="selectedRows.size > 0"
-                        class="inline-flex h-10 shrink-0 items-center rounded-lg border border-gray-300 px-3 text-sm text-gray-700 hover:bg-gray-50 sm:px-4">
+                        class="inline-flex h-10 shrink-0 items-center rounded-lg border border-gray-300 px-2 text-xs text-gray-700 hover:bg-gray-50 sm:px-3 sm:text-sm">
                         Clear
                     </button>
+                    <span *ngIf="selectedRows.size > 0" class="hidden text-sm text-gray-600 sm:inline">{{ selectedRows.size }} selected</span>
                 </div>
+                <nav aria-label="History pagination" class="flex items-center justify-between gap-3 sm:justify-end">
+                    <span class="text-sm text-gray-600" aria-live="polite">
+                        Page {{ (currentPage$ | async) || 1 }} of {{ (totalPages$ | async) || 1 }}
+                        <span class="hidden sm:inline">({{ (filteredData$ | async)?.length || 0 }} transactions)</span>
+                    </span>
+                    <div class="flex gap-2">
+                        <button type="button" (click)="previousPage()" [disabled]="(currentPage$ | async) === 1"
+                            aria-label="Previous page"
+                            class="inline-flex h-10 items-center justify-center gap-1 rounded-lg border border-gray-300 px-3 text-sm text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50">
+                            <span aria-hidden="true" class="material-icons sm:hidden">chevron_left</span>
+                            <span class="hidden sm:inline">Previous</span>
+                        </button>
+                        <button type="button" (click)="nextPage()" [disabled]="(currentPage$ | async) === (totalPages$ | async)"
+                            aria-label="Next page"
+                            class="inline-flex h-10 items-center justify-center gap-1 rounded-lg border border-gray-300 px-3 text-sm text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50">
+                            <span class="hidden sm:inline">Next</span>
+                            <span aria-hidden="true" class="material-icons sm:hidden">chevron_right</span>
+                        </button>
+                    </div>
+                </nav>
             </div>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200">
             <div class="overflow-x-auto">
                 <table class="w-full hidden sm:table">
                     <thead class="bg-gray-50">
@@ -104,7 +119,7 @@
                             </td>
                         </tr>
                         <tr *ngIf="!(filteredData$ | async)?.length">
-                            <td colspan="10" class="px-6 py-12 text-center text-sm text-gray-500">No transactions match your search.</td>
+                            <td colspan="10" class="px-6 py-12 text-center text-sm text-gray-500">No transactions match the selected filters.</td>
                         </tr>
                     </tbody>
                 </table>
@@ -160,23 +175,8 @@
                         </div>
                     </div>
                     <p *ngIf="!(filteredData$ | async)?.length" class="rounded-lg border border-dashed border-gray-300 px-4 py-10 text-center text-sm text-gray-500">
-                        No transactions match your search.
+                        No transactions match the selected filters.
                     </p>
-                </div>
-            </div>
-            <div class="flex flex-col gap-3 border-t border-gray-200 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                <div class="text-sm text-gray-600">
-                    Page {{ (currentPage$ | async) || 1 }} of {{ (totalPages$ | async) || 1 }} ({{ (filteredData$ | async)?.length || 0 }} transactions)
-                </div>
-                <div class="flex w-full gap-2 sm:w-auto">
-                    <button (click)="previousPage()" [disabled]="(currentPage$ | async) === 1"
-                        class="flex-1 px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed sm:flex-none">
-                        Previous
-                    </button>
-                    <button (click)="nextPage()" [disabled]="(currentPage$ | async) === (totalPages$ | async)"
-                        class="flex-1 px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed sm:flex-none">
-                        Next
-                    </button>
                 </div>
             </div>
         </div>

@@ -19,6 +19,22 @@ export class History implements AfterViewInit {
   currentPage$ = new BehaviorSubject<number>(1);
   itemsPerPage = 10;
   searchTerm$ = new BehaviorSubject<string>('');
+  selectedMonth: number | null = null;
+  readonly months = [
+    { value: 1, label: 'January' },
+    { value: 2, label: 'February' },
+    { value: 3, label: 'March' },
+    { value: 4, label: 'April' },
+    { value: 5, label: 'May' },
+    { value: 6, label: 'June' },
+    { value: 7, label: 'July' },
+    { value: 8, label: 'August' },
+    { value: 9, label: 'September' },
+    { value: 10, label: 'October' },
+    { value: 11, label: 'November' },
+    { value: 12, label: 'December' },
+  ];
+  private selectedMonth$ = new BehaviorSubject<number | null>(null);
   unpaidOnly = false;
   private unpaidOnly$ = new BehaviorSubject<boolean>(false);
   bulkPayment = 'Unpaid';
@@ -52,19 +68,22 @@ export class History implements AfterViewInit {
       }
     });
 
-    // Apply text search and payment filters together.
-    this.filteredData$ = combineLatest<[any[], string, boolean]>([
+    // Apply text, payment, and month filters together.
+    this.filteredData$ = combineLatest<[any[], string, boolean, number | null]>([
       (this.historyData$ as Observable<any[]>).pipe(startWith([] as any[])),
       this.searchTerm$.pipe(startWith('')),
       this.unpaidOnly$,
+      this.selectedMonth$,
     ]).pipe(
       map((vals) => {
         const data = vals[0] as any[];
         const term = vals[1] as string;
         const unpaidOnly = vals[2] as boolean;
+        const selectedMonth = vals[3] as number | null;
         const t = (term || '').toString().trim().toLowerCase();
         return (Array.isArray(data) ? data : []).filter((row: any[]) =>
           (!unpaidOnly || (row?.[7] ?? '').toString().trim().toLowerCase() === 'unpaid') &&
+          (selectedMonth === null || this.getMonthNumber(row?.[8]) === selectedMonth) &&
           (!t || row.some((cell) => (cell ?? '').toString().toLowerCase().includes(t)))
         );
       }),
@@ -179,6 +198,28 @@ export class History implements AfterViewInit {
     return `${year}-${month}-${day}`;
   }
 
+  private getMonthNumber(dateValue: unknown): number | null {
+    if (dateValue instanceof Date && Number.isFinite(dateValue.getTime())) {
+      return dateValue.getMonth() + 1;
+    }
+
+    const raw = (dateValue ?? '').toString().trim();
+    const slashDate = raw.match(/^(\d{1,2})\/\d{1,2}\/\d{4}$/);
+    if (slashDate) {
+      const month = Number(slashDate[1]);
+      return month >= 1 && month <= 12 ? month : null;
+    }
+
+    const isoDate = raw.match(/^\d{4}-(\d{2})-\d{2}$/);
+    if (isoDate) {
+      const month = Number(isoDate[1]);
+      return month >= 1 && month <= 12 ? month : null;
+    }
+
+    const parsedDate = new Date(raw);
+    return Number.isFinite(parsedDate.getTime()) ? parsedDate.getMonth() + 1 : null;
+  }
+
   ngAfterViewInit(): void {
     try {
       if (this.searchInput && this.searchInput.nativeElement) {
@@ -263,6 +304,12 @@ export class History implements AfterViewInit {
     const input = event.target as HTMLInputElement;
     const raw = (input?.value ?? '');
     this.searchTerm$.next(raw.toString());
+    this.currentPage$.next(1);
+  }
+
+  onMonthChange(month: number | null): void {
+    this.selectedMonth = month;
+    this.selectedMonth$.next(month);
     this.currentPage$.next(1);
   }
 
