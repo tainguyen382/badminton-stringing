@@ -185,8 +185,8 @@ export class SheetService {
       const paymentValues = (payments as any)?.values || [];
       const expenseValues = (expenses as any)?.values || [];
 
-      const totalRevenue = Number(this.cleanCurrency(values[1]?.[10] ?? '0')) || 0;
-      const actualRevenue = Number(this.cleanCurrency(values[1]?.[9] ?? '0')) || 0;
+      const totalRevenue = this.sumColumn(values, 6);
+      const actualRevenue = this.sumColumn(values, 5);
       const expenseTotal = Number(this.cleanCurrency(expenseValues[1]?.[5] ?? '0')) || 0;
 
       const dashboardInfo: dashboardData = {
@@ -251,6 +251,15 @@ export class SheetService {
       }
     }
     return totals;
+  }
+
+  private sumColumn(data: any[], columnIndex: number): number {
+    let total = 0;
+    for (let i = 2; i < data.length; i++) {
+      const value = parseFloat(this.cleanCurrency(data[i]?.[columnIndex] ?? '0')) || 0;
+      total += value;
+    }
+    return total;
   }
 
   private cleanCurrency(value: string): string {
