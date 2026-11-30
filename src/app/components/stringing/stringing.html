@@ -15,7 +15,7 @@
                 <label class="workflow-field" for="customer-name">
                     Customer name
                     <input id="customer-name" type="text" [(ngModel)]="form.name" name="customerName"
-                        class="workflow-control" placeholder="Customer name">
+                        (blur)="onCustomerNameBlur()" class="workflow-control" placeholder="Customer name">
                 </label>
                 <label class="workflow-field" for="job-date">
                     Service date
@@ -37,7 +37,8 @@
             <div class="grid grid-cols-2 gap-3 sm:gap-4">
                 <label class="workflow-field" for="string-type">
                     String type
-                    <select id="string-type" [(ngModel)]="form.stringType" name="stringType" class="workflow-control">
+                    <select id="string-type" [(ngModel)]="form.stringType" name="stringType"
+                        (ngModelChange)="onStringTypeChange($event)" class="workflow-control">
                         <option value="" disabled>Select string</option>
                         <option *ngFor="let string of (stringList$ | async)" [value]="string">{{ string }}</option>
                     </select>
@@ -47,6 +48,20 @@
                     <input id="tension" type="text" [(ngModel)]="form.tension" name="tension"
                         (blur)="normalizeTension()" class="workflow-control" placeholder="e.g. 26x28">
                 </label>
+                <fieldset class="col-span-2 flex flex-nowrap items-center gap-x-3 whitespace-nowrap text-xs text-gray-700">
+                    <legend class="sr-only">String provided by</legend>
+                    <span class="font-medium">String source:</span>
+                    <label class="inline-flex cursor-pointer items-center gap-1">
+                        <input type="radio" [(ngModel)]="stringSource" name="stringSource" value="customer"
+                            (ngModelChange)="onStringSourceChange($event)" class="h-4 w-4 accent-blue-600">
+                        <span>Customer ($17)</span>
+                    </label>
+                    <label class="inline-flex cursor-pointer items-center gap-1">
+                        <input type="radio" [(ngModel)]="stringSource" name="stringSource" value="mine"
+                            (ngModelChange)="onStringSourceChange($event)" class="h-4 w-4 accent-blue-600">
+                        <span>My stock</span>
+                    </label>
+                </fieldset>
             </div>
         </section>
 
@@ -61,7 +76,8 @@
                     <span class="workflow-input-prefix">
                         <span aria-hidden="true">$</span>
                         <input id="service-price" type="number" [(ngModel)]="form.servicePrice" name="servicePrice"
-                            (blur)="normalizeServicePrice()" step="1" class="workflow-control" placeholder="25">
+                            (ngModelChange)="onServicePriceChange()" (blur)="normalizeServicePrice()" step="1"
+                            class="workflow-control" placeholder="25">
                     </span>
                 </label>
                 <label class="workflow-field" for="discount">
@@ -69,7 +85,7 @@
                     <span class="workflow-input-prefix">
                         <span aria-hidden="true">$</span>
                         <input id="discount" type="number" [(ngModel)]="form.discount" name="discount"
-                            class="workflow-control" placeholder="0">
+                            (ngModelChange)="onDiscountChange()" class="workflow-control" placeholder="0">
                     </span>
                 </label>
                 <label class="workflow-field" for="payment-method">

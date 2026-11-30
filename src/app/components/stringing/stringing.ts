@@ -13,6 +13,7 @@ import { FormsModule } from '@angular/forms';
 export class Stringing {
   stringList$ = new BehaviorSubject<any>([]);
   paymentTypes$ = new BehaviorSubject<any>([]);
+  stringSource: 'customer' | 'mine' = 'mine';
   saving = false;
   isEditing = false;
   editRowIndex: number | undefined;
@@ -24,7 +25,7 @@ export class Stringing {
     tension: '',
     servicePrice: '',
     discount: '',
-    paymentMethod: ''
+    paymentMethod: 'Unpaid'
   };
   constructor(
     @Inject(SheetService) private sheetService: SheetService,
@@ -53,6 +54,10 @@ export class Stringing {
         this.form.date = this.convertDateFormat(incomingDate);
         this.isEditing = params['edit'] === 'true' || params['edit'] === true;
         this.editRowIndex = params['rowId'] ? Number(params['rowId']) : undefined;
+        if (!this.isEditing) {
+          this.onCustomerNameBlur();
+        }
+        this.updatePaymentMethod();
         console.log('After param processing:', { isEditing: this.isEditing, editRowIndex: this.editRowIndex });
       }
     });
@@ -60,6 +65,7 @@ export class Stringing {
 
   saveJob() {
     this.normalizeTension();
+    this.updatePaymentMethod();
     const total = parseFloat(this.form.servicePrice) || 0;
     const discount = parseFloat(this.form.discount) || 0;
     const revenue = Math.max(0, total - discount);
@@ -115,6 +121,69 @@ export class Stringing {
     if (Number.isFinite(value)) {
       this.form.servicePrice = String(value);
     }
+  }
+
+  onStringTypeChange(stringType: string): void {
+    this.updateServicePrice(stringType);
+    this.updateDiscount();
+  }
+
+  onStringSourceChange(stringSource: 'customer' | 'mine'): void {
+    this.stringSource = stringSource;
+    this.updateServicePrice(this.form.stringType);
+    this.updateDiscount();
+  }
+
+  onCustomerNameBlur(): void {
+    const listedSource = this.sheetService.getDiscountStringSource(this.form.name);
+    if (listedSource) {
+      this.stringSource = listedSource;
+      this.updateServicePrice(this.form.stringType);
+    }
+
+    this.updateDiscount();
+  }
+
+  onServicePriceChange(): void {
+    this.updateDiscount();
+  }
+
+  onDiscountChange(): void {
+    this.updatePaymentMethod();
+  }
+
+  private updateDiscount(): void {
+    const discountPrice = this.sheetService.getDiscountPrice(this.form.name, this.stringSource);
+    const rawServicePrice = this.form.servicePrice;
+    const servicePrice = Number(this.form.servicePrice);
+
+    this.form.discount = discountPrice !== undefined &&
+      rawServicePrice !== '' &&
+      rawServicePrice !== null &&
+      rawServicePrice !== undefined &&
+      Number.isFinite(servicePrice)
+      ? String(Math.max(0, servicePrice - Number(discountPrice)))
+      : '';
+    this.updatePaymentMethod();
+  }
+
+  private updatePaymentMethod(): void {
+    const rawServicePrice = this.form.servicePrice;
+    const servicePrice = Number(rawServicePrice);
+    const discount = Number(this.form.discount) || 0;
+
+    if (rawServicePrice !== '' && rawServicePrice !== null && rawServicePrice !== undefined &&
+        Number.isFinite(servicePrice) && servicePrice > 0 && discount >= servicePrice) {
+      this.form.paymentMethod = 'Free';
+    } else if (this.form.paymentMethod === 'Free') {
+      this.form.paymentMethod = 'Unpaid';
+    }
+  }
+
+  private updateServicePrice(stringType: string): void {
+    this.form.servicePrice = this.stringSource === 'customer'
+      ? '17'
+      : this.sheetService.getStringPrice(stringType) ?? '';
   }
 
   private performSave(row: any[], isUpdate: boolean, editId?: number) {
@@ -197,6 +266,7 @@ export class Stringing {
   }
 
   resetForm() {
+    this.stringSource = 'mine';
     this.form = {
       name: '',
       date: this.getLocalDateString(),
@@ -205,7 +275,7 @@ export class Stringing {
       tension: '',
       servicePrice: '',
       discount: '',
-      paymentMethod: ''
+      paymentMethod: 'Unpaid'
     };
     this.isEditing = false;
     this.editRowIndex = undefined;

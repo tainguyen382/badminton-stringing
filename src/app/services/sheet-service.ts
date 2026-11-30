@@ -13,10 +13,11 @@ export class SheetService {
   private allData = encodeURIComponent("'Current Year Revenue/Expense'!A:Z");
 
   private stringListRange = encodeURIComponent("'StaticInfo'!A:Z");
-
-  private paymentTypesRange = encodeURIComponent("'StaticInfo'!B:Z");
+  private discountListRange = encodeURIComponent("'Discount List'!A:C");
 
   private expenseDataRange = encodeURIComponent("'All Time Expense'!A:Z");
+  private readonly paymentTypes = ['Unpaid', 'Cash', 'Venmo', 'Zelle', 'Apple Pay', 'Free'];
+  private discountList: Record<string, { price: string; stringSource: 'customer' | 'mine' }> = {};
 
   //dashboard
   private dashboardData$ = new BehaviorSubject<dashboardData | any>([]);
@@ -24,6 +25,7 @@ export class SheetService {
   //string types
   private stringList$ = new BehaviorSubject<any>([]);
   readonly stringListSubject = this.stringList$.asObservable();
+  private stringPrices: Record<string, string> = {};
   //payment types
   private paymentTypes$ = new BehaviorSubject<any>([]);
   readonly paymentTypesSubject = this.paymentTypes$.asObservable();
@@ -56,9 +58,22 @@ export class SheetService {
     return this.http.get(url);
   }
 
-  getPaymentTypes() {
+  getStringPrice(stringType: string): string | undefined {
+    return this.stringPrices[stringType];
+  }
+
+  getDiscountPrice(name: string, stringSource: 'customer' | 'mine'): string | undefined {
+    const discount = this.discountList[this.normalizeDiscountName(name)];
+    return discount?.stringSource === stringSource ? discount.price : undefined;
+  }
+
+  getDiscountStringSource(name: string): 'customer' | 'mine' | undefined {
+    return this.discountList[this.normalizeDiscountName(name)]?.stringSource;
+  }
+
+  getDiscountList() {
     const url =
-      `https://sheets.googleapis.com/v4/spreadsheets/${this.sheetId}/values/${this.paymentTypesRange}?key=${this.apiKey}`;
+      `https://sheets.googleapis.com/v4/spreadsheets/${this.sheetId}/values/${this.discountListRange}?key=${this.apiKey}`;
     return this.http.get(url);
   }
 
@@ -166,24 +181,26 @@ export class SheetService {
   consolidateData() {
     const revenueRequest = this.getData();
     const stringRequest = this.getStringList();
-    const paymentRequest = this.getPaymentTypes();
+    const discountRequest = this.getDiscountList();
     const expenseRequest = this.getExpenseData();
 
     forkJoin<{
       revenue: any;
       strings: any;
-      payments: any;
+      discounts: any;
       expenses: any;
     }>({
       revenue: revenueRequest,
       strings: stringRequest,
-      payments: paymentRequest,
+      discounts: discountRequest,
       expenses: expenseRequest,
-    }).subscribe(({ revenue, strings, payments, expenses }) => {
+    }).subscribe(({ revenue, strings, discounts, expenses }) => {
       const values = (revenue as any)?.values || [];
       const stringValues = (strings as any)?.values || [];
-      const paymentValues = (payments as any)?.values || [];
+      const discountValues = (discounts as any)?.values || [];
       const expenseValues = (expenses as any)?.values || [];
+      this.stringPrices = this.extractStringPrices(stringValues);
+      this.discountList = this.extractDiscountList(discountValues);
 
       const totalRevenue = this.sumColumn(values, 6);
       const actualRevenue = this.sumColumn(values, 5);
@@ -201,7 +218,7 @@ export class SheetService {
       this.dashboardData$.next(dashboardInfo);
       this.historyData$.next(this.getHistoryData(values));
       this.stringList$.next(this.extractStringList({ values: stringValues }));
-      this.paymentTypes$.next(this.extractPaymentTypes({ values: paymentValues }));
+      this.paymentTypes$.next(this.paymentTypes);
       this.expenseData$.next(this.getHistoryData(expenseValues));
     });
   }
@@ -270,7 +287,57 @@ export class SheetService {
     return response.values.slice(1).map((row: any[]) => row[0]);
   }
 
-  extractPaymentTypes(response: any): string[] {
-    return response.values.slice(1).map((row: any[]) => row[0]);
+  private extractStringPrices(values: any[][]): Record<string, string> {
+    const prices: Record<string, string> = {};
+
+    for (const row of values.slice(1)) {
+      const stringType = (row?.[0] ?? '').toString().trim();
+      const rawPrice = (row?.[1] ?? '').toString().replace(/[$,]/g, '').trim();
+      const price = Number(rawPrice);
+
+      if (stringType && rawPrice && Number.isFinite(price)) {
+        prices[stringType] = String(price);
+      }
+    }
+
+    return prices;
   }
+
+  private extractDiscountList(
+    values: any[][]
+  ): Record<string, { price: string; stringSource: 'customer' | 'mine' }> {
+    const discountList: Record<string, { price: string; stringSource: 'customer' | 'mine' }> = {};
+
+    for (const row of values.slice(1)) {
+      const name = this.normalizeDiscountName(row?.[0]);
+      const rawAmount = (row?.[1] ?? '').toString().replace(/[$,]/g, '').trim();
+      const source = this.normalizeDiscountSource(row?.[2]);
+      const amount = Number(rawAmount);
+
+      if (name && source && rawAmount && Number.isFinite(amount) && amount >= 0) {
+        discountList[name] = { price: String(amount), stringSource: source };
+      }
+    }
+
+    return discountList;
+  }
+
+  private normalizeDiscountName(value: unknown): string {
+    return (value ?? '').toString().trim().replace(/\s+/g, ' ').toLowerCase();
+  }
+
+  private normalizeDiscountSource(value: unknown): 'customer' | 'mine' | undefined {
+    const source = (value ?? '').toString().trim().replace(/\s+/g, ' ').toLowerCase();
+
+    if (['customer', 'customer string', "customer's string"].includes(source)) {
+      return 'customer';
+    }
+
+    if (['mine', 'my stock', 'my string'].includes(source)) {
+      return 'mine';
+    }
+
+    return undefined;
+  }
+
 }
