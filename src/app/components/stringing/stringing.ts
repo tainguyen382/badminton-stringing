@@ -152,6 +152,21 @@ export class Stringing {
     this.updatePaymentMethod();
   }
 
+  onPaymentMethodChange(paymentMethod: string): void {
+    this.form.paymentMethod = paymentMethod;
+
+    if (paymentMethod === 'Free') {
+      const rawServicePrice = this.form.servicePrice;
+      const servicePrice = Number(rawServicePrice);
+      if (rawServicePrice !== '' && rawServicePrice !== null && rawServicePrice !== undefined &&
+          Number.isFinite(servicePrice)) {
+        this.form.discount = String(servicePrice);
+      }
+    } else {
+      this.updatePaymentMethod();
+    }
+  }
+
   private updateDiscount(): void {
     const discountPrice = this.sheetService.getDiscountPrice(this.form.name, this.stringSource);
     const rawServicePrice = this.form.servicePrice;

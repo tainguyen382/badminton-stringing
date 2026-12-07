@@ -422,6 +422,53 @@ select:focus-visible {
 	font-variant-numeric: tabular-nums;
 }
 
+.income-period-switch {
+	display: flex;
+	gap: 0.25rem;
+	border-radius: 6px;
+	background: #fff;
+	padding: 0.25rem;
+}
+
+.income-period-switch button {
+	min-height: 38px;
+	flex: 1;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	color: var(--court-ink);
+	font-size: 0.85rem;
+	font-weight: 600;
+}
+
+.income-period-switch button.active {
+	background: var(--court-green);
+	color: #fff;
+}
+
+.income-period-switch button:hover:not(.active) {
+	background: #f3f6f2;
+}
+
+.payment-income-grid {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 0.5rem 0.15rem;
+	border-radius: 6px;
+	background: #fff;
+	padding: 0.65rem 0.35rem;
+	box-shadow: 0 2px 8px rgba(24, 37, 31, 0.035);
+}
+
+.payment-income-item {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.3rem;
+}
+
 .income-chart-scroll {
 	margin-top: 1rem;
 	overflow-x: auto;
@@ -446,6 +493,30 @@ select:focus-visible {
 	align-items: center;
 	justify-content: flex-end;
 	gap: 0.4rem;
+}
+
+.income-chart-bars-month .income-chart-column,
+.income-chart-bars-quarter .income-chart-column {
+	min-width: 3.3rem;
+	flex-basis: 3.3rem;
+}
+
+.income-chart-select {
+	border: 0;
+	background: transparent;
+	padding: 0;
+	color: inherit;
+	cursor: pointer;
+}
+
+.income-chart-column-selected .income-chart-bar {
+	background: var(--court-lime);
+	box-shadow: 0 0 10px rgba(213, 238, 114, 0.55);
+}
+
+.income-chart-column-selected .income-chart-label {
+	color: var(--court-lime);
+	font-weight: 700;
 }
 
 .income-chart-track {
@@ -485,6 +556,11 @@ select:focus-visible {
 	font-size: 0.7rem;
 }
 
+.monthly-trend-note {
+	color: #c1d1c7;
+	font-size: 0.7rem;
+}
+
 .monthly-trend-footer > span:first-child {
 	display: inline-flex;
 	align-items: center;
@@ -498,28 +574,9 @@ select:focus-visible {
 	background: #8ec5a7;
 }
 
-.month-income-label {
-	color: var(--court-green);
-	font-size: 0.7rem;
-	font-weight: 700;
-	text-transform: uppercase;
-}
-
-.month-status-badge {
-	display: inline-flex;
-	align-items: center;
-	border-radius: 999px;
-	background: #f8edc9;
-	padding: 0.15rem 0.45rem;
-	color: #795a12;
-	font-size: 0.6rem;
-	font-weight: 700;
-	line-height: 1.2;
-}
-
 .month-income-value {
 	margin-top: 0.15rem;
-	color: var(--court-ink);
+	color: var(--court-green-deep);
 	font-family: 'Barlow Condensed', sans-serif;
 	font-size: 1.9rem;
 	font-weight: 600;
@@ -528,31 +585,49 @@ select:focus-visible {
 
 .month-full-price {
 	display: flex;
+	align-items: center;
 	justify-content: space-between;
 	gap: 0.4rem;
-	margin-top: 0.75rem;
-	border-top: 1px solid rgba(101, 115, 107, 0.18);
-	padding-top: 0.55rem;
-	color: var(--court-muted);
+	margin-top: 0.55rem;
+	border-radius: 5px;
+	background: rgba(23, 107, 80, 0.07);
+	padding: 0.4rem 0.5rem;
+}
+
+.month-full-price span:first-child {
+	color: #46534b;
+	font-size: 0.6rem;
+	font-weight: 700;
+	letter-spacing: 0.03em;
+	text-transform: uppercase;
+}
+
+.month-full-price span:last-child {
+	color: var(--court-green-deep);
 	font-size: 0.7rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
 }
 
 .app-shell .business-month-card.income-rank-first {
-	border-color: #e4d29b;
-	border-top-color: #c49a28;
-	background: #fff9e8;
+	border-color: #d7b747;
+	border-top-width: 5px;
+	border-top-color: #a77a08;
+	background: #fff5d6;
 }
 
 .app-shell .business-month-card.income-rank-second {
-	border-color: #aebac1;
-	border-top-color: #687984;
-	background: #edf1f3;
+	border-color: #8799a1;
+	border-top-width: 5px;
+	border-top-color: #455b65;
+	background: #dfe7ea;
 }
 
 .app-shell .business-month-card.income-rank-third {
-	border-color: #e4c1a8;
-	border-top-color: #b8754d;
-	background: #fff6f0;
+	border-color: #c58a65;
+	border-top-width: 5px;
+	border-top-color: #98552f;
+	background: #fff0e5;
 }
 
 .income-rank-badge {
@@ -561,15 +636,16 @@ select:focus-visible {
 	justify-content: center;
 	min-width: 1.35rem;
 	border-radius: 999px;
+	border: 1px solid;
 	padding: 0.12rem 0.35rem;
 	font-size: 0.65rem;
 	font-weight: 700;
 	line-height: 1.2;
 }
 
-.income-rank-badge-first { background: #f5e8b8; color: #74550b; }
-.income-rank-badge-second { background: #d1dbe0; color: #34434b; }
-.income-rank-badge-third { background: #f2e1d6; color: #794326; }
+.income-rank-badge-first { border-color: #a77a08; background: #e2bd50; color: #493500; }
+.income-rank-badge-second { border-color: #526871; background: #aebdc3; color: #1f3037; }
+.income-rank-badge-third { border-color: #98552f; background: #c5845e; color: #3e2113; }
 
 .history-action {
 	font-weight: 600;
@@ -765,14 +841,20 @@ select:focus-visible {
 
 @media (max-width: 639px) {
 	.app-shell .px-6 { padding-left: 1rem; padding-right: 1rem; }
-	.business-month-card-last-single { grid-column: span 2 / span 2; }
 	.workflow-panel { padding: 1rem; }
 	.pricing-grid .workflow-field-label { min-height: 2.4em; }
 	.workflow-actions { display: grid; grid-template-columns: 1fr 1fr; }
 	.workflow-primary-action, .workflow-secondary-action { padding-left: 0.5rem; padding-right: 0.5rem; }
 	.monthly-trend { padding: 1rem; }
 	.monthly-trend-total strong { font-size: 1.35rem; }
-	.month-full-price { font-size: 0.65rem; }
+	.month-income-value { font-size: 1.45rem; }
+	.month-full-price {
+		flex-direction: column;
+		align-items: center;
+		gap: 0.1rem;
+		margin-top: 0.4rem;
+		padding: 0.3rem 0.2rem;
+	}
 	.dashboard-heading { padding: 1rem; }
 	.dashboard-title { font-size: 2rem; }
 	.dashboard-card { min-height: 138px; padding: 1rem; }

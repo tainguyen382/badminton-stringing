@@ -90,7 +90,8 @@
                 </label>
                 <label class="workflow-field" for="payment-method">
                     <span class="workflow-field-label">Payment</span>
-                    <select id="payment-method" [(ngModel)]="form.paymentMethod" name="paymentMethod" class="workflow-control">
+                    <select id="payment-method" [(ngModel)]="form.paymentMethod" name="paymentMethod"
+                        (ngModelChange)="onPaymentMethodChange($event)" class="workflow-control">
                         <option value="" disabled>Select</option>
                         <option *ngFor="let paymentType of (paymentTypes$ | async)" [value]="paymentType">{{ paymentType }}</option>
                     </select>

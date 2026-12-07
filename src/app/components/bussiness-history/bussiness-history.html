@@ -5,59 +5,103 @@
     <p class="workflow-page-description">Compare monthly collected income and spot your strongest months.</p>
   </header>
 
-  <ng-container *ngIf="monthlyIncome$ | async as months">
-    <section *ngIf="months.length" class="monthly-trend" aria-labelledby="monthly-trend-title">
-      <div class="monthly-trend-heading">
-        <div>
-          <p class="monthly-trend-kicker">Monthly pulse</p>
-          <h2 id="monthly-trend-title">Collected income</h2>
-        </div>
-        <div class="monthly-trend-total">
-          <span>Total recorded</span>
-          <strong>{{ formatCurrency(totalCollectedIncome) }}</strong>
+  <section class="monthly-trend space-y-4" aria-labelledby="income-overview-title">
+    <div class="monthly-trend-heading">
+      <div>
+        <p class="monthly-trend-kicker">Income overview</p>
+        <h2 id="income-overview-title">Collected by payment type</h2>
+      </div>
+      <div class="monthly-trend-total">
+        <span>Collected</span>
+        <strong>{{ formatCurrency(selectedPeriodCollectedIncome) }}</strong>
+      </div>
+    </div>
+
+    <div class="income-period-switch" role="group" aria-label="Choose income period">
+      <button type="button" [class.active]="periodType === 'month'" [attr.aria-pressed]="periodType === 'month'"
+        (click)="onPeriodTypeChange('month')">Month</button>
+      <button type="button" [class.active]="periodType === 'quarter'" [attr.aria-pressed]="periodType === 'quarter'"
+        (click)="onPeriodTypeChange('quarter')">Quarter</button>
+      <button type="button" [class.active]="periodType === 'year'" [attr.aria-pressed]="periodType === 'year'"
+        (click)="onPeriodTypeChange('year')">Year</button>
+    </div>
+
+    <div *ngIf="paymentIncome$ | async as payments">
+      <div class="payment-income-grid">
+        <div *ngFor="let payment of payments" class="payment-income-item"
+          [attr.aria-label]="payment.paymentType + ': ' + formatCurrency(payment.amount)"
+          [title]="payment.paymentType">
+          <span aria-hidden="true" [ngClass]="paymentIconClass(payment.paymentType)"
+            class="material-icons flex h-6 w-6 items-center justify-center rounded-full text-sm">
+            {{ paymentIcon(payment.paymentType) }}
+          </span>
+          <strong class="whitespace-nowrap text-xs font-bold text-emerald-700 sm:text-sm">
+            {{ formatCurrency(payment.amount) }}
+          </strong>
         </div>
       </div>
+    </div>
+    <p class="monthly-trend-note">Uses the amount after discounts. Unpaid jobs are excluded.</p>
 
-      <div class="income-chart-scroll" role="img" aria-label="Collected stringing income by month, ordered from oldest to newest">
-        <div class="income-chart-bars">
-          <div *ngFor="let month of (chartMonths$ | async)"
-            class="income-chart-column"
-            [attr.title]="month.label + ': ' + formatCurrency(month.discountedIncome)">
-            <div class="income-chart-track">
-              <span class="income-chart-bar"
-                [class.income-chart-bar-first]="incomeRank(month.monthKey) === 1"
-                [class.income-chart-bar-second]="incomeRank(month.monthKey) === 2"
-                [class.income-chart-bar-third]="incomeRank(month.monthKey) === 3"
-                [style.height.%]="barHeight(month.discountedIncome)"></span>
-            </div>
-            <span class="income-chart-label">{{ month.chartLabel }}</span>
+    <ng-container *ngIf="monthlyIncome$ | async as months">
+      <div *ngIf="months.length" class="space-y-4 border-t border-gray-200 pt-5" aria-labelledby="monthly-trend-title">
+        <div class="monthly-trend-heading">
+          <div>
+            <p class="monthly-trend-kicker">Income pulse</p>
+            <h2 id="monthly-trend-title">
+              {{ periodType === 'month' ? 'Income by month' : periodType === 'quarter' ? 'Income by quarter' : 'Income by year' }}
+            </h2>
+          </div>
+          <div class="monthly-trend-total">
+            <span>Total shown</span>
+            <strong>{{ formatCurrency(incomePulseTotal) }}</strong>
           </div>
         </div>
-      </div>
 
-      <div class="monthly-trend-footer">
-        <span><span class="income-chart-legend-dot"></span>Collected after discounts</span>
-        <span>{{ months.length }} months recorded</span>
-      </div>
-    </section>
+        <div #incomeChartScroll class="income-chart-scroll" role="group" aria-label="Select a chart bar to filter income by payment type">
+          <div class="income-chart-bars" [ngClass]="'income-chart-bars-' + periodType">
+            <button *ngFor="let bar of (incomePulseBars$ | async); trackBy: trackByIncomePulseBar" type="button"
+              class="income-chart-column income-chart-select"
+              [class.income-chart-column-selected]="isSelectedIncomePulseBar(bar.key)"
+              [attr.aria-pressed]="isSelectedIncomePulseBar(bar.key)"
+              [attr.aria-label]="bar.label + ': ' + formatCurrency(bar.amount)"
+              [attr.title]="bar.label + ': ' + formatCurrency(bar.amount)"
+              (click)="selectIncomePulseBar(bar.key)">
+              <div class="income-chart-track">
+                <span class="income-chart-bar"
+                  [class.income-chart-bar-first]="incomeRank(bar.key) === 1"
+                  [class.income-chart-bar-second]="incomeRank(bar.key) === 2"
+                  [class.income-chart-bar-third]="incomeRank(bar.key) === 3"
+                  [style.height.%]="barHeight(bar.amount)"></span>
+              </div>
+              <span class="income-chart-label">{{ bar.label }}</span>
+            </button>
+          </div>
+        </div>
 
-    <section *ngIf="months.length" class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3" aria-label="Monthly income details">
-      <article *ngFor="let month of months; let isLast = last"
-        class="business-month-card min-w-0 rounded-lg border border-gray-200 bg-white p-3 shadow-sm sm:p-6"
-        [class.business-month-card-last-single]="isLast && months.length % 2 === 1"
+        <div class="monthly-trend-footer">
+          <span><span class="income-chart-legend-dot"></span>Recorded after discounts</span>
+          <span>Select a bar to update the payment breakdown</span>
+        </div>
+      </div>
+    </ng-container>
+  </section>
+
+  <ng-container *ngIf="monthlyIncome$ | async as months">
+    <section *ngIf="months.length" class="grid grid-cols-4 gap-1 sm:grid-cols-5 sm:gap-4" aria-label="Monthly income details">
+      <article *ngFor="let month of months"
+        class="business-month-card min-w-0 rounded-lg border border-gray-200 bg-white p-1.5 shadow-sm sm:p-4 lg:p-6"
         [class.income-rank-first]="incomeRank(month.monthKey) === 1"
         [class.income-rank-second]="incomeRank(month.monthKey) === 2"
         [class.income-rank-third]="incomeRank(month.monthKey) === 3">
-        <div class="mb-3 flex flex-wrap items-center gap-1.5">
-          <p class="truncate text-xs text-gray-600 sm:text-sm">{{ month.label }}</p>
-          <span *ngIf="isCurrentMonth(month.monthKey)" class="month-status-badge">In progress</span>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <p class="truncate text-xs text-gray-800 sm:text-sm">{{ month.label }}</p>
           <span *ngIf="incomeRank(month.monthKey) as rank"
             class="income-rank-badge"
             [ngClass]="{'income-rank-badge-first': rank === 1, 'income-rank-badge-second': rank === 2, 'income-rank-badge-third': rank === 3}">
             #{{ rank }}
           </span>
         </div>
-        <p class="month-income-label">{{ isCurrentMonth(month.monthKey) ? 'Collected so far' : 'Collected' }}</p>
         <p class="month-income-value">{{ formatCurrency(month.discountedIncome) }}</p>
         <div class="month-full-price">
           <span>Full price</span>
