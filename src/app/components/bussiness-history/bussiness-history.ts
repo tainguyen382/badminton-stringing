@@ -88,7 +88,9 @@ export class BussinessHistory implements OnInit, AfterViewChecked {
   }
 
   get selectedPeriodCollectedIncome(): number {
-    return this.paymentIncome$.value.reduce((total, item) => total + item.amount, 0);
+    return this.paymentIncome$.value
+      .filter((item) => item.paymentType.toLowerCase() !== 'free')
+      .reduce((total, item) => total + item.amount, 0);
   }
 
   onPeriodTypeChange(periodType: 'month' | 'quarter' | 'year'): void {
@@ -210,7 +212,8 @@ export class BussinessHistory implements OnInit, AfterViewChecked {
       const normalizedPaymentType = knownPaymentType ?? paymentType;
       amounts.set(
         normalizedPaymentType,
-        (amounts.get(normalizedPaymentType) ?? 0) + this.parseAmount(row?.[6])
+        (amounts.get(normalizedPaymentType) ?? 0) +
+          this.parseAmount(normalizedPaymentType === 'Free' ? row?.[5] : row?.[6])
       );
     }
 

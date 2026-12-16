@@ -9,7 +9,7 @@
     <div class="monthly-trend-heading">
       <div>
         <p class="monthly-trend-kicker">Income overview</p>
-        <h2 id="income-overview-title">Collected by payment type</h2>
+        <h2 id="income-overview-title">Payment breakdown</h2>
       </div>
       <div class="monthly-trend-total">
         <span>Collected</span>
@@ -41,7 +41,7 @@
         </div>
       </div>
     </div>
-    <p class="monthly-trend-note">Uses the amount after discounts. Unpaid jobs are excluded.</p>
+    <p class="monthly-trend-note">Unpaid jobs are excluded.</p>
 
     <ng-container *ngIf="monthlyIncome$ | async as months">
       <div *ngIf="months.length" class="space-y-4 border-t border-gray-200 pt-5" aria-labelledby="monthly-trend-title">
